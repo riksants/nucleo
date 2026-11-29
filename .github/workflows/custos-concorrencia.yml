@@ -1,0 +1,53 @@
+name: Custos — concorrência
+
+# PARTE 17 — prova real, multi-conexão, de que os reservadores de custo da IA são atômicos:
+# com 1 vaga, requisições paralelas não ultrapassam a quota nem geram débito duplo, e o teto
+# global em dólar nunca é excedido. Postgres de verdade (serviço) + psql em processos paralelos.
+# Não chama a Anthropic e não toca em produção.
+
+on:
+  push:
+    paths:
+      - 'supabase/migrations/**'
+      - 'scripts/costs/**'
+      - '.github/workflows/custos-concorrencia.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: custos-concorrencia-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  concorrencia:
+    if: github.repository == 'riksants/nucleo'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      db:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Cliente do Postgres (psql)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client > /dev/null
+          psql --version
+      - name: Prova de concorrência (multi-conexão)
+        run: bash scripts/costs/concurrency-check.sh
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+          WORKERS: '24'
