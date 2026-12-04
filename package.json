@@ -22,6 +22,7 @@
     "framer-motion": "^13.4.4",
     "lucide-react": "^1.48.0",
     "pdfjs-dist": "6.4.299",
+    "posthog-js": "1.453.0",
     "react": "^19.2.8",
     "react-dom": "^19.2.8"
   },

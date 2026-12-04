@@ -66,6 +66,10 @@ jobs:
           # Monitoramento (PARTE 14). DSN é PÚBLICO (Variable); vazio = Sentry desligado. Release = commit.
           VITE_SENTRY_DSN: ${{ vars.VITE_SENTRY_DSN }}
           VITE_RELEASE: ${{ github.sha }}
+          # Analytics (PARTE 18): PostHog EU, token PÚBLICO de ingestão (Variable). Vazio = analytics desligado.
+          # Kill switch extra: Variable VITE_ANALYTICS_DISABLED=1 desliga sem remover a chave. Nunca no build e2e.
+          VITE_POSTHOG_KEY: ${{ vars.VITE_POSTHOG_KEY }}
+          VITE_ANALYTICS_DISABLED: ${{ vars.VITE_ANALYTICS_DISABLED }}
           # Upload de source maps ao Sentry: SÓ o token é secreto (Secret, nunca VITE_). Org/Project são Variables.
           # Sem o token, o build apenas não gera/sobe maps (app continua funcionando).
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}

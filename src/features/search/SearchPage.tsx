@@ -1,7 +1,8 @@
-import { useDeferredValue, useState } from 'react'
+import { useDeferredValue, useEffect, useRef, useState } from 'react'
 import { isEnabled } from '../../app/modules'
 import { PageHeader } from '../../app/Shell'
 import { useStore } from '../../data/store'
+import { trackSearchUsed } from '../../lib/analytics'
 import { SearchField } from '../../ui/Display'
 import { EXAMPLES } from './catalog'
 import { SearchResults, useSearchGroups } from './SearchResults'
@@ -12,6 +13,15 @@ export function SearchPage() {
   const [query, setQuery] = useState('')
   // Typing stays instant; the results catch up right after (useful with many records on a phone).
   const deferred = useDeferredValue(query)
+  // Analytics (PARTE 18): "usou a busca" uma vez por sessão de digitação (nunca o termo buscado).
+  const counted = useRef(false)
+  useEffect(() => {
+    const active = deferred.trim().length >= 2
+    if (active && !counted.current) {
+      counted.current = true
+      trackSearchUsed()
+    } else if (!active) counted.current = false
+  }, [deferred])
   const groups = useSearchGroups(deferred)
   const first = groups[0]?.rows[0]
   const examples = EXAMPLES.filter((e) => !e.module || isEnabled(settings, e.module))

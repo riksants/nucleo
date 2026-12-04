@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { trackImportCompleted, trackItemCreated, trackOnboardingCompleted } from '../lib/analytics'
 import { safeRulesForWrite, type ExecuteOptions } from '../core/rules/engine'
 import type { WriteActor } from '../core/rules/types'
 import { applyOps } from '../core/rules/work'
@@ -315,6 +316,9 @@ export function StoreProvider({ children, repository }: { children: ReactNode; r
       if (!extra.length) await repo.put(collection, item)
       else if (repo.batch) await repo.batch(all)
       else for (const o of all) await (o.op === 'put' ? repo.put(o.collection, o.item as never) : repo.remove(o.collection, o.id))
+      // Analytics (PARTE 18): só criação de item NOVO (sem id/createdAt no draft), nunca em edição/undo.
+      // Técnico apenas: a coleção (mapeada p/ feature) e a origem. Nenhum id, valor ou texto.
+      if (!draft.id && !draft.createdAt && !opts.keepMark) trackItemCreated(collection, opts.by === 'assistant' ? 'assistant' : 'manual')
       return item
     },
     [repo, rulesFor],
@@ -401,6 +405,7 @@ export function StoreProvider({ children, repository }: { children: ReactNode; r
         timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
         ...(modules ? { modules, modulesReviewed: true, modulesSeen: Object.keys(modules) as ModuleId[] } : {}),
       })
+      trackOnboardingCompleted()
     },
     [updateSettings],
   )
@@ -428,6 +433,7 @@ export function StoreProvider({ children, repository }: { children: ReactNode; r
         settingsRef.current = writeSettings
         setSettings(writeSettings)
       } else if (mode === 'replace' && !settingsRef.current.onboarded) await updateSettings({ onboarded: true })
+      trackImportCompleted('backup', mode)
     },
     [repo, updateSettings],
   )

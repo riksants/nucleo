@@ -4,6 +4,7 @@ import { planImport, type Decision, type ImportMeta } from '../../core/import/pl
 import { undoImport, type UndoImportResult } from '../../core/import/undo'
 import { todayIn, zoneOf } from '../../core/period'
 import { newId, useStore } from '../../data/store'
+import { trackImportCompleted } from '../../lib/analytics'
 import type { AutomationRun, ImportTemplate } from '../../data/types'
 
 /** Signed in, an undo waits for the sync to be idle with nothing queued (another device may still be sending movements). */
@@ -31,6 +32,7 @@ export function useImportActions() {
           retryLoad()
           return 'Não consegui gravar a importação. Nada foi importado — tente de novo.'
         }
+        trackImportCompleted('statement') // PARTE 18: só que concluiu uma importação de extrato.
         return plan.run
       } finally {
         busy.current = false

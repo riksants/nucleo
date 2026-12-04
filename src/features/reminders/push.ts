@@ -5,6 +5,7 @@
  *   Screen; the permission must be requested from a tap.
  * Scheduling happens on the server (pg_cron → push-dispatch), never with page timers.
  */
+import { trackNotificationEnabled } from '../../lib/analytics'
 import { parseQuota, quotaMessage } from '../../data/quota'
 import { readPref, writePref } from '../../lib/prefs'
 import { supabase } from '../../lib/supabase'
@@ -77,6 +78,7 @@ export async function enablePush(): Promise<void> {
   if (permission !== 'granted') throw new Error('Permissão negada. Você pode liberar nas configurações do aparelho.')
   await subscribeAndClaim()
   writePref(WANTED_KEY, true)
+  trackNotificationEnabled() // PARTE 18: só o fato de ter ligado (sem endpoint nem dado algum).
 }
 
 /**

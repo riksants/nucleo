@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowLeft, Check } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { trackOnboardingStarted } from '../../lib/analytics'
 import { usePrefersReducedMotion } from '../../lib/hooks'
 import { Logo } from '../../app/Shell'
 import { useStore } from '../../data/store'
@@ -28,6 +29,7 @@ function stepVariants(reduce: boolean) {
 export function Onboarding() {
   const { completeOnboarding } = useStore()
   const auth = useSession()
+  useEffect(trackOnboardingStarted, [])
   const [step, setStep] = useState(0)
   // Direction of the last step change: forward slides in from the right, back from the left.
   const [shown, setShown] = useState(0)

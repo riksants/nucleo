@@ -14,6 +14,7 @@ import { Sheet } from '../../ui/Sheet'
 import { MAX_IMPORT_LINES } from '../../core/import/csv'
 import { actionOf, type Decision } from '../../core/import/plan'
 import { newId, useStore } from '../../data/store'
+import { trackImportStarted } from '../../lib/analytics'
 import type { AutomationRun, CsvMapping, Currency } from '../../data/types'
 import { Button } from '../../ui/Button'
 import { quickCurrencies } from '../../ui/CurrencySheet'
@@ -70,6 +71,7 @@ export function ImportPage() {
 
   const onFile = async (file: File | undefined) => {
     if (!file) return
+    trackImportStarted('statement') // PARTE 18: só que iniciou (sem nome de arquivo nem conteúdo).
     reset()
     setFileName(file.name)
     if (file.size > MAX_BYTES) {

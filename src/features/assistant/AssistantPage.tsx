@@ -8,6 +8,7 @@ import { aiActive, resolveIntent } from '../../core/assistant/resolve'
 import { ruleReply } from '../../core/assistant/ruleReply'
 import { readRuleSentence, type RuleSketch } from '../../core/assistant/ruleSentence'
 import { newId } from '../../data/store'
+import { trackAiOpened, trackAiQuestionSent } from '../../lib/analytics'
 import { aiAvailable, interpretWithAi } from './ai'
 import { ASSISTANT_LIMIT, type Insight } from '../../core/insights'
 import { replanItem } from '../../core/reorganize'
@@ -197,6 +198,8 @@ export function AssistantPage() {
   const endRef = useRef<HTMLDivElement>(null)
   const latest = useRef({ data, settings })
   latest.current = { data, settings }
+  // Analytics (PARTE 18): tela da IA aberta (sem conteúdo algum).
+  useEffect(trackAiOpened, [])
 
   const keep = (next: Message[]) => {
     session = next
@@ -266,6 +269,8 @@ export function AssistantPage() {
   const ask = async (q: string, opts: { deep?: boolean } = {}) => {
     const question = q.trim()
     if (!question || iaStatus) return
+    // Analytics (PARTE 18): só que uma pergunta foi enviada e se é "a fundo" — nunca o texto.
+    trackAiQuestionSent(opts.deep ? 'deep' : 'quick')
     setText('')
     const { settings: s0 } = latest.current
     // A rule sentence ("Sempre que…, guarda 20% para…"): preview first, never written without confirming.

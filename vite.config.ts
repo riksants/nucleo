@@ -31,6 +31,9 @@ function contentSecurityPolicy(mode: string): Plugin {
         sentryOrigin = null
       }
       if (sentryOrigin) connect.push(sentryOrigin)
+      // Analytics (PARTE 18): libera SÓ o endpoint de ingestão do PostHog EU, e só quando há chave.
+      // cookieless + advanced_disable_flags ⇒ não baixa scripts remotos (sem eu-assets, sem curinga).
+      if (env.VITE_POSTHOG_KEY) connect.push('https://eu.i.posthog.com')
       const policy = [
         "default-src 'self'",
         `script-src 'self' ${inline.join(' ')} ${turnstile}`,

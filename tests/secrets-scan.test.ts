@@ -26,6 +26,8 @@ const PUBLIC_ENV = new Set([
   'VITE_PLANNER_AI', 'VITE_VAPID_PUBLIC_KEY', 'VITE_TURNSTILE_SITE_KEY',
   // Sentry: o DSN é PÚBLICO (só permite enviar eventos). O token de upload é secreto e NÃO é VITE_ (teste abaixo).
   'VITE_SENTRY_DSN', 'VITE_RELEASE',
+  // Analytics (PARTE 18): token PÚBLICO de ingestão do PostHog (vai no bundle, como o anon key) + flag de kill switch.
+  'VITE_POSTHOG_KEY', 'VITE_ANALYTICS_DISABLED',
 ])
 
 describe('PARTE 13: nenhum segredo real no código do cliente', () => {

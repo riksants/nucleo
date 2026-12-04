@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { accountsOnDevice, removeAccountFromDevice } from '../../data/deviceCleanup'
 import { appUrl, cloudConfigured, supabase } from '../../lib/supabase'
 import { silencePushOnThisDevice } from '../reminders/push'
+import { trackLoginCompleted, trackSignupCompleted, trackSignupStarted } from '../../lib/analytics'
 import { authMessage, isEmailThrottle } from './authRules'
 
 export type AuthScreen = null | 'signin' | 'signup' | 'forgot' | 'newPassword'
@@ -247,17 +248,20 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [checked, signedIn])
 
   const signUp = useCallback(async (email: string, password: string, captchaToken?: string) => {
+    trackSignupStarted()
     const { data, error } = await supabase!.auth.signUp({ email, password, options: { emailRedirectTo: appUrl(), captchaToken } })
     // "Wait a minute" only comes for an address that already started a sign-up: answering like
     // any other sign-up keeps the screen from telling who has an account.
     if (error && !(isEmailThrottle(error) && error.message.toLowerCase().includes('for security purposes'))) throw new Error(authMessage(error))
-    if (error) return { needsConfirmation: true }
-    return { needsConfirmation: !data.session }
+    const needsConfirmation = error ? true : !data.session
+    trackSignupCompleted(needsConfirmation)
+    return { needsConfirmation }
   }, [])
 
   const signIn = useCallback(async (email: string, password: string, captchaToken?: string) => {
     const { error } = await supabase!.auth.signInWithPassword({ email, password, options: { captchaToken } })
     if (error) throw new Error(authMessage(error))
+    trackLoginCompleted()
     setScreen(null)
   }, [])
 

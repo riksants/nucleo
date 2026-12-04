@@ -17,6 +17,7 @@ import { amountToInput, currencyInfo, formatMoney, formatNumber } from '../../li
 import { vaultPasswordProblem } from '../../lib/vault'
 import { effectiveRates } from '../../lib/rates'
 import { setThemePref, THEME_OPTIONS, useThemePref } from '../../lib/theme'
+import { trackSettingChanged } from '../../lib/analytics'
 import { Button } from '../../ui/Button'
 import { Badge, SectionTitle } from '../../ui/Display'
 import { useFeedback } from '../../ui/Feedback'
@@ -441,7 +442,7 @@ export function SettingsPage() {
 
         <Group title="Aparência" note="Automático segue o modo claro/escuro do aparelho. Vale só para este aparelho.">
           <div className="px-4 py-3">
-            <Segmented block label="Tema" value={theme} onChange={setThemePref} options={THEME_OPTIONS} />
+            <Segmented block label="Tema" value={theme} onChange={(v) => { setThemePref(v); trackSettingChanged('theme') }} options={THEME_OPTIONS} />
           </div>
         </Group>
 

@@ -13,6 +13,7 @@ import { openMenu, useMenuOpen } from './menu'
 import { LogoTile, MenuBody, SideMenu, YouCard } from './SideMenu'
 import { useNewParam } from '../features/useOpenParam'
 import { CreateSheet } from '../features/daily/CreateSheet'
+import { trackScreen } from '../lib/analytics'
 
 /** Active-tab indicator: critically damped (damping ratio ≈ 1), so it settles in ~0.2 s without overshooting. */
 const INDICATOR_SPRING = { type: 'spring', stiffness: 500, damping: 45 } as const
@@ -103,6 +104,8 @@ function Sidebar() {
 
 export function Shell({ children }: { children: ReactNode }) {
   const { path } = useRoute()
+  // Analytics (PARTE 18): a rota é um nome técnico seguro (#/finance, #/tasks…), sem id nem texto.
+  useEffect(() => trackScreen(path), [path])
   // The sidebar exists only on the computer (on the phone the same content is the menu ☰): no hidden copy of it.
   const desktop = useIsDesktop()
   return (

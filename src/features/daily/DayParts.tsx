@@ -14,6 +14,7 @@ import { awaitingConfirmation, confirmQuestion, inWords, isMarkable, minutesUnti
 import { usePrefersReducedMotion } from '../../lib/hooks'
 import { EASE_OUT_SOFT } from '../../lib/motion'
 import { usePref } from '../../lib/prefs'
+import { trackItemCompleted, trackItemPostponed } from '../../lib/analytics'
 import { dotOf, useToggleItem } from '../agenda/AgendaRow'
 import { CheckButton } from './CheckButton'
 
@@ -81,11 +82,11 @@ export function ConfirmList({ items, today, nowTime }: { items: AgendaItem[]; to
                 </p>
                 <p className="mt-0.5 text-[13px] text-soft">{confirmQuestion(item)}</p>
                 <div className="mt-2.5 flex flex-wrap gap-2">
-                  <button type="button" onClick={() => toggle(item, 'done')} className="press inline-flex h-9 items-center gap-1.5 rounded-full bg-accent px-3.5 text-[14px] font-semibold text-on-accent hover:bg-accent-soft">
+                  <button type="button" onClick={() => { toggle(item, 'done'); trackItemCompleted(item.source.kind) }} className="press inline-flex h-9 items-center gap-1.5 rounded-full bg-accent px-3.5 text-[14px] font-semibold text-on-accent hover:bg-accent-soft">
                     <Check size={16} strokeWidth={2.6} /> Concluí
                   </button>
                   {item.source.kind === 'task' ? (
-                    <button type="button" onClick={() => item.source.kind === 'task' && moveTask(item.source.task, addDaysToDate(today, 1))} className="press inline-flex h-9 items-center rounded-full px-3.5 text-[14px] font-medium ring-1 ring-line-strong ring-inset hover:bg-tint/[0.05]">
+                    <button type="button" onClick={() => { if (item.source.kind === 'task') { moveTask(item.source.task, addDaysToDate(today, 1)); trackItemPostponed('task') } }} className="press inline-flex h-9 items-center rounded-full px-3.5 text-[14px] font-medium ring-1 ring-line-strong ring-inset hover:bg-tint/[0.05]">
                       Amanhã
                     </button>
                   ) : (
@@ -93,7 +94,7 @@ export function ConfirmList({ items, today, nowTime }: { items: AgendaItem[]; to
                       <X size={16} /> Não fiz
                     </button>
                   )}
-                  <button type="button" onClick={() => snooze(item.key)} className="press inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[14px] font-medium text-soft hover:text-ink">
+                  <button type="button" onClick={() => { snooze(item.key); trackItemPostponed(item.source.kind) }} className="press inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[14px] font-medium text-soft hover:text-ink">
                     <Clock size={16} /> Depois
                   </button>
                 </div>

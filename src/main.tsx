@@ -12,6 +12,7 @@ import { AuthScreen } from './features/account/AuthScreen'
 import { SessionProvider, useSession } from './features/account/session'
 import { VaultProvider } from './features/accounts/vault'
 import './index.css'
+import { initAnalytics, trackAppOpened } from './lib/analytics'
 import { installErrorLog } from './lib/errorLog'
 import { initMonitoring, setMonitoringUser } from './lib/monitoring'
 import { supabase } from './lib/supabase'
@@ -73,6 +74,8 @@ function Root() {
 }
 
 initMonitoring()
+initAnalytics()
+trackAppOpened()
 installErrorLog()
 
 createRoot(document.getElementById('root')!).render(

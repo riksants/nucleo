@@ -6,6 +6,7 @@
  * privacy panel.
  */
 import { useEffect, useRef, useState } from 'react'
+import { trackVoiceCapture } from './analytics'
 
 interface Recognition {
   lang: string
@@ -72,6 +73,7 @@ export function useSpeech(onText: (text: string, final: boolean) => void) {
     try {
       r.start()
       setListening(true)
+      trackVoiceCapture() // PARTE 18: só o fato de usar a voz (o texto nunca é enviado).
     } catch {
       setListening(false)
       setError('Não deu para ouvir agora. Você pode digitar.')
