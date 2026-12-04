@@ -64,6 +64,16 @@ const FORBIDDEN_VALUE: RegExp[] = [
 /** Valor de string seguro: token técnico curto, sem espaço nem conteúdo livre. */
 const SAFE_TOKEN = /^[A-Za-z0-9_.:/-]{1,60}$/
 
+/**
+ * Propriedades RESERVADAS do próprio PostHog, obrigatórias para a ingestão — o SDK as injeta no
+ * evento e as EXIGE depois do before_send; se forem removidas, o PostHog descarta o evento inteiro
+ * no cliente. Não são conteúdo do usuário: `token` é a chave pública do projeto (phc_…) e
+ * `distinct_id` é "$posthog_cookieless" no modo cookieless. Mantemos intactas (sem varredura de
+ * formato, que poderia derrubá-las por engano). Toda propriedade interna de pessoa/sessão do PostHog
+ * é prefixada com "$" e já é preservada pelo ramo de "$" abaixo.
+ */
+const RESERVED_PROP = new Set(['token', 'distinct_id'])
+
 function isForbidden(s: string): boolean {
   return FORBIDDEN_VALUE.some((re) => re.test(s))
 }
@@ -112,6 +122,8 @@ export function beforeSend(payload: CaptureResult | null): CaptureResult | null 
     for (const k of URL_PROPS) if (typeof p[k] === 'string') p[k] = sanitizeUrl(p[k] as string)
     delete p.$ip
     for (const k of Object.keys(p)) {
+      // Obrigatórias para ingestão (token, distinct_id): mantém sem tocar, ou o PostHog descarta o evento.
+      if (RESERVED_PROP.has(k)) continue
       if (k.startsWith('$')) {
         if (typeof p[k] === 'string' && isForbidden(p[k] as string)) delete p[k] // defensivo
         continue

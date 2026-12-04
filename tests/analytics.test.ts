@@ -63,6 +63,18 @@ describe('beforeSend — barreira final antes do envio', () => {
     expect((out as unknown as { $set?: unknown }).$set).toBeUndefined()
     expect((out as unknown as { $set_once?: unknown }).$set_once).toBeUndefined()
   })
+  it('PRESERVA as propriedades obrigatórias do PostHog (token, distinct_id) — senão o SDK descarta o evento inteiro no cliente', () => {
+    // Regressão: o PostHog injeta token (chave pública do projeto) e distinct_id nas properties e os
+    // EXIGE após o before_send; se a allowlist os removesse, nenhum evento era enviado (bug da 1ª versão).
+    const e = ev({ token: 'phc_yZTSiZveExemploChavePublica', distinct_id: '$posthog_cookieless', $cookieless_mode: true, feature: 'task', note: 'conteúdo pessoal' })
+    const out = beforeSend(e)!
+    const p = out.properties as Props
+    expect(p.token).toBe('phc_yZTSiZveExemploChavePublica') // intacto (nunca varrido como formato)
+    expect(p.distinct_id).toBe('$posthog_cookieless')
+    expect(p.$cookieless_mode).toBe(true)
+    expect(p.feature).toBe('task')
+    expect('note' in p).toBe(false) // conteúdo do usuário continua descartado
+  })
   it('nunca lança: em erro ao sanear, descarta o evento (retorna null)', () => {
     const bomb = { get properties() { throw new Error('boom') } } as unknown as Parameters<typeof beforeSend>[0]
     expect(beforeSend(bomb)).toBeNull()
