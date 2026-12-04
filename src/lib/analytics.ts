@@ -10,8 +10,10 @@
  *   identidade é um hash efêmero gerado no servidor do PostHog. NÃO enviamos auth.uid nem e-mail.
  * - person_profiles: 'never' → nenhum perfil identificado é criado; identify() é inócuo.
  * - persistence: 'memory' → nada é persistido no aparelho (reforça o cookieless).
- * - Sem autocapture, sem pageview automático, sem Session Replay, sem heatmaps, sem surveys e sem
- *   baixar config/flags remotos (advanced_disable_flags) → a CSP só precisa de eu.i.posthog.com.
+ * - Sem autocapture, sem pageview automático, sem Session Replay, sem heatmaps e sem surveys. A única
+ *   chamada de configuração (/flags) é EXIGIDA pelo cookieless (gera o hash no servidor); é uma XHR ao
+ *   próprio host de ingestão, não baixa script — por isso a CSP só precisa de eu.i.posthog.com
+ *   (sem eu-assets, sem curinga). Habilitar flags por si NÃO cria perfis nem cookies.
  * - Eventos são EXPLÍCITOS, com nomes técnicos e propriedades seguras (screen/feature/action/...).
  * - Barreira final `before_send`: allowlist de propriedades + varredura por formato proibido
  *   (e-mail, dinheiro, telefone, JWT). O que não dá para enviar com segurança é descartado.
@@ -144,7 +146,6 @@ export function initAnalytics(): void {
       capture_performance: false,
       disable_session_recording: true,
       disable_surveys: true,
-      advanced_disable_flags: true,
       rageclick: false,
       property_denylist: ['$ip'],
       before_send: beforeSend,

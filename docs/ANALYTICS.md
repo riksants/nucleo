@@ -27,7 +27,7 @@ Configuração (em `initAnalytics()`):
 | `capture_pageview` / `capture_pageleave` | `false` | Navegação é medida só pelo evento explícito `screen_viewed`. |
 | `disable_session_recording` | `true` | **Sem Session Replay** (também desligado nas configurações do projeto). |
 | `disable_surveys` | `true` | Sem surveys. |
-| `advanced_disable_flags` | `true` | Não baixa config/feature-flags remotos → **a CSP não precisa de `eu-assets` nem curinga**. |
+| *(flags/config)* | **habilitado** | O cookieless **exige** a chamada de config `/flags` (gera o hash no servidor). É uma XHR ao host de ingestão — **não baixa script**, então a CSP continua só com `eu.i.posthog.com` (sem `eu-assets`, sem curinga). `advanced_disable_flags:true` **quebraria** o cookieless (nada seria enviado). Não usamos feature flags. |
 | `property_denylist` | `['$ip']` | IP nunca é enviado. |
 | `before_send` | `beforeSend` | Barreira final de sanitização (ver §4). |
 
@@ -140,7 +140,9 @@ eventos são explícitos, o volume esperado é baixo. **Como vigiar o volume:** 
 ## 11. CSP / segurança
 
 A CSP (injetada no build por `vite.config.ts`) libera **apenas** `https://eu.i.posthog.com` no
-`connect-src`, e **só quando há chave**. Sem curinga, sem `eu-assets` (não baixamos scripts remotos).
+`connect-src`, e **só quando há chave**. Sem curinga, sem `eu-assets`: a chamada `/flags` (config do
+cookieless) e o envio de eventos são ambos XHR ao host de ingestão; não baixamos nenhum script remoto
+(autocapture/replay/surveys desligados). Validado em produção: só `eu.i.posthog.com` é contatado.
 O `VITE_POSTHOG_KEY` (`phc_...`) é **token público de ingestão** (vai no bundle, como o anon key do
 Supabase) — não é segredo.
 

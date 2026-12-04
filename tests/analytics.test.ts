@@ -79,13 +79,15 @@ describe('configuração cookieless máxima (contrato do código)', () => {
     expect(src).toMatch(/person_profiles:\s*'never'/)
     expect(src).toMatch(/persistence:\s*'memory'/)
   })
-  it('sem autocapture, sem pageview automático, sem replay/surveys/flags remotos', () => {
+  it('sem autocapture, sem pageview automático, sem replay/surveys', () => {
     expect(src).toMatch(/autocapture:\s*false/)
     expect(src).toMatch(/capture_pageview:\s*false/)
     expect(src).toMatch(/disable_session_recording:\s*true/)
     expect(src).toMatch(/disable_surveys:\s*true/)
-    expect(src).toMatch(/advanced_disable_flags:\s*true/)
     expect(src).toMatch(/before_send:\s*beforeSend/)
+  })
+  it('NÃO desliga /flags: o cookieless exige essa chamada de config (senão nada é enviado)', () => {
+    expect(src).not.toMatch(/advanced_disable_flags:\s*true/)
   })
   it('liga só em produção, fora de e2e, com kill switch (chave + VITE_ANALYTICS_DISABLED)', () => {
     expect(src).toMatch(/import\.meta\.env\.PROD/)
