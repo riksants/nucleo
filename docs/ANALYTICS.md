@@ -32,7 +32,18 @@ Configuração (em `initAnalytics()`):
 | `before_send` | `beforeSend` | Barreira final de sanitização (ver §4). |
 
 > **Importante:** o cookieless também está **ligado nas configurações do projeto** no PostHog
-> (senão o PostHog ignoraria os eventos cookieless).
+> (**Settings → Web analytics → Enable cookieless tracking**). Sem isso, a ingestão descarta os
+> eventos cookieless (aviso `cookieless_team_disabled`).
+>
+> **Propriedade obrigatória `$raw_user_agent`:** para formar a identidade cookieless o servidor do
+> PostHog combina **User-Agent bruta + IP da conexão + host + um salt que gira a cada ~24h** e gera um
+> hash efêmero e irreversível. Por isso o evento **precisa carregar `$raw_user_agent`**; se faltar, a
+> ingestão descarta o evento (aviso `cookieless_missing_user_agent`) **mesmo com `200 Ok` no `/e/`** —
+> o descarte acontece depois, num consumidor, sem retorno ao SDK. O `beforeSend` **preserva**
+> `$raw_user_agent` (propriedade reservada de ingestão, ver §4). **Privacidade:** depois de calcular o
+> hash o PostHog **apaga `$raw_user_agent` e `$ip` do evento** — no registro gravado ambos ficam
+> `null`; a UA/IP crus servem só para o hash e **não são armazenados**. (Nós já não enviamos `$ip`; o
+> PostHog o preenche a partir do IP da conexão apenas para o hash.)
 
 Como não há cookies nem armazenamento no aparelho e nenhum dado pessoal é enviado, esta primeira
 versão opera sem banner de cookies. **Isto não é uma afirmação de conformidade jurídica** — é a
@@ -63,6 +74,10 @@ Garantias no código (`src/lib/analytics.ts`), cobertas por teste:
   `1.234,56`), telefone, JWT.
 - **URLs técnicas** (`$current_url`, `$referrer`, …) perdem a query string (ids/códigos).
 - `$ip` removido; `$set`/`$set_once` (atributos de pessoa) nunca saem.
+- **Reservadas de ingestão preservadas** (`RESERVED_PROP`): `token`, `distinct_id` e `$raw_user_agent`
+  passam **intactas**, fora da varredura de formato — o PostHog as exige (a UA forma o hash cookieless;
+  ver §2) e uma UA legítima contém trechos como `537.36` que a regex de "dinheiro" derrubaria por
+  engano. Não expõe PII: a UA não é conteúdo do usuário e o PostHog a apaga após o hash.
 - `before_send` **nunca lança**: em erro de sanitização, o evento inteiro é descartado.
 
 ## 5. Eventos e propriedades (taxonomia pequena)
@@ -156,6 +171,7 @@ app segue 100% funcional.
 
 ## 13. Validação
 
-- `tests/analytics.test.ts` (12 testes): sanitização/PII, config cookieless, CSP, deploy, gating.
+- `tests/analytics.test.ts` (15 testes): sanitização/PII, config cookieless, CSP, deploy, gating e
+  regressões das propriedades reservadas de ingestão (`token`/`distinct_id`/`$raw_user_agent`).
 - Validação real controlada em produção: gerar poucos eventos, confirmar chegada ao PostHog EU e a
   ausência de PII/conteúdo. Ver o relatório final da Parte 18.

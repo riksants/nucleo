@@ -75,6 +75,18 @@ describe('beforeSend — barreira final antes do envio', () => {
     expect(p.feature).toBe('task')
     expect('note' in p).toBe(false) // conteúdo do usuário continua descartado
   })
+  it('PRESERVA $raw_user_agent em cookieless — o PostHog exige a UA bruta p/ o hash; sem ela a ingestão descarta (cookieless_missing_user_agent)', () => {
+    // Regressão real (2026-12-06): o ramo de "$" chamava isForbidden(UA); uma UA legítima tem trechos
+    // como "605.1.15"/"537.36" que a regex de dinheiro acusa → $raw_user_agent era removido → o PostHog
+    // descartava TODO evento cookieless na ingestão. Deve ser preservado intacto (conteúdo pessoal cai).
+    const ua = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1'
+    const e = ev({ token: 'phc_x', distinct_id: '$posthog_cookieless', $cookieless_mode: true, $raw_user_agent: ua, feature: 'task', note: 'conteúdo pessoal' })
+    const out = beforeSend(e)!
+    const p = out.properties as Props
+    expect(p.$raw_user_agent).toBe(ua) // intacto, apesar de conter "605.1.15" (parece "dinheiro")
+    expect(p.feature).toBe('task')
+    expect('note' in p).toBe(false)
+  })
   it('nunca lança: em erro ao sanear, descarta o evento (retorna null)', () => {
     const bomb = { get properties() { throw new Error('boom') } } as unknown as Parameters<typeof beforeSend>[0]
     expect(beforeSend(bomb)).toBeNull()

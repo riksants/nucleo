@@ -65,14 +65,21 @@ const FORBIDDEN_VALUE: RegExp[] = [
 const SAFE_TOKEN = /^[A-Za-z0-9_.:/-]{1,60}$/
 
 /**
- * Propriedades RESERVADAS do próprio PostHog, obrigatórias para a ingestão — o SDK as injeta no
- * evento e as EXIGE depois do before_send; se forem removidas, o PostHog descarta o evento inteiro
- * no cliente. Não são conteúdo do usuário: `token` é a chave pública do projeto (phc_…) e
- * `distinct_id` é "$posthog_cookieless" no modo cookieless. Mantemos intactas (sem varredura de
- * formato, que poderia derrubá-las por engano). Toda propriedade interna de pessoa/sessão do PostHog
- * é prefixada com "$" e já é preservada pelo ramo de "$" abaixo.
+ * Propriedades RESERVADAS do próprio PostHog, obrigatórias para a INGESTÃO — o SDK as injeta e o
+ * servidor as EXIGE; se forem removidas, o PostHog descarta o evento. NÃO são conteúdo digitado pelo
+ * usuário:
+ *  - `token` é a chave pública do projeto (phc_…);
+ *  - `distinct_id` é "$posthog_cookieless" no modo cookieless;
+ *  - `$raw_user_agent` é a User-Agent do navegador: em cookieless o servidor do PostHog combina a UA
+ *    bruta + o IP da conexão + um salt que gira a cada ~24h para calcular o hash efêmero da identidade
+ *    e, em seguida, NÃO guarda UA/IP crus como identificador (ver docs/ANALYTICS.md). Sem ela o hash
+ *    não é formável e a ingestão descarta o evento com o aviso `cookieless_missing_user_agent`.
+ * Mantemos essas chaves INTACTAS, fora da varredura de formato — uma UA legítima contém trechos como
+ * "537.36"/"605.1.15" que a regex de "dinheiro" (FORBIDDEN_VALUE) acusaria por engano, derrubando a
+ * propriedade (foi exatamente esse o bug que zerou os eventos em 2026-12-06). As demais propriedades
+ * internas "$" seguem pelo ramo de "$" abaixo, que só derruba as de formato proibido (e-mail/JWT/…).
  */
-const RESERVED_PROP = new Set(['token', 'distinct_id'])
+const RESERVED_PROP = new Set(['token', 'distinct_id', '$raw_user_agent'])
 
 function isForbidden(s: string): boolean {
   return FORBIDDEN_VALUE.some((re) => re.test(s))
